@@ -4,6 +4,7 @@ from xlsxwriter.workbook import Workbook
 import logging
 from odoo.exceptions import ValidationError, UserError
 import pytz
+from .sheet_name import safe_sheet_name
 _logger = logging.getLogger(__name__)
 
 class DailyInventoryXlsx(models.AbstractModel):
@@ -279,7 +280,7 @@ class DailyInventoryXlsx(models.AbstractModel):
             by_w.setdefault(ln.warehouse.name, []).append(ln)
     
         for wh, recs in sorted(by_w.items()):
-            sheet = workbook.add_worksheet(wh[:31])
+            sheet = workbook.add_worksheet(safe_sheet_name(workbook, wh))
     
             sheet.set_column(0, 0, 15)
             sheet.set_column(1, 2, 18)

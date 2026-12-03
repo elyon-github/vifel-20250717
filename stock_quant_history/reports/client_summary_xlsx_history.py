@@ -1,5 +1,6 @@
 from odoo import models
 from datetime import datetime, date, timedelta
+from .sheet_name import safe_sheet_name
 
 
 class InventorySummary(models.AbstractModel):
@@ -70,7 +71,7 @@ class InventorySummary(models.AbstractModel):
 
         for customer_name, moves in sorted(grouped_records.items()):
             sorted_moves = sorted(moves, key=lambda move: move.x_studio_expiration_date or date.max)
-            sheet = workbook.add_worksheet(customer_name[:31])
+            sheet = workbook.add_worksheet(safe_sheet_name(workbook, customer_name))
             
             # Set column widths for better readability - Adjusted for production date column
             sheet.set_column(0, 0, 40)  # Item Description
