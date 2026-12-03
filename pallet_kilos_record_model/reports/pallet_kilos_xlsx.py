@@ -4,6 +4,7 @@ from xlsxwriter.workbook import Workbook
 from odoo.exceptions import ValidationError, UserError
 import pytz
 import logging
+from .sheet_name import safe_sheet_name
 
 # Adjustment columns (Adjustment Pallets/Quantity/Packs/Weight + Remarks,
 # cols 25-29) are built but NOT yet enabled in the generated file. Flip to
@@ -688,7 +689,7 @@ class PalletKilosXlsx(models.AbstractModel):
             records_by_owner[owner_name].append(record)
 
         for owner_name, owner_records in sorted(records_by_owner.items()):
-            sheet = workbook.add_worksheet(owner_name[:31])
+            sheet = workbook.add_worksheet(safe_sheet_name(workbook, owner_name))
 
             # Set optimized column widths for better text visibility - Updated for new columns
             sheet.set_column(0, 0, 15)   # Date

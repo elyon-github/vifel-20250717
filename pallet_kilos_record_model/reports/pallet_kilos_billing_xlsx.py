@@ -3,6 +3,7 @@ import datetime
 from xlsxwriter.workbook import Workbook
 import pytz
 import logging
+from .sheet_name import safe_sheet_name
 
 # Adjustment columns (Adjustment Pallets/Kilos, cols 9-10) are built but
 # NOT yet enabled in the generated file. Flip to True when ready.
@@ -169,7 +170,7 @@ class PalletKilosXlsx(models.AbstractModel):
             records_by_owner.setdefault(owner_name, []).append(record)
 
         for owner_name, owner_records in sorted(records_by_owner.items()):
-            sheet = workbook.add_worksheet(owner_name[:31])  # Excel sheet name limit
+            sheet = workbook.add_worksheet(safe_sheet_name(workbook, owner_name))  # Excel sheet name limit
             sheet.set_column(0, 11, 20)
             row_index = 5
 
@@ -467,7 +468,7 @@ class PalletKilosXlsx_2(models.AbstractModel):
             records_by_owner.setdefault(owner_name, []).append(record)
 
         for owner_name, owner_records in sorted(records_by_owner.items()):
-            sheet = workbook.add_worksheet(owner_name[:31])  # Excel sheet name limit
+            sheet = workbook.add_worksheet(safe_sheet_name(workbook, owner_name))  # Excel sheet name limit
             sheet.set_column(0, 11, 20)
             row_index = 5
 
