@@ -96,6 +96,7 @@ class SelectQuantWizard(models.TransientModel):
             initial_quant_ids = self.env['stock.quant'].search([
                 ('lot_id', 'in', lot_ids),
                 ('location_id.usage', '=', 'internal'),
+                ('quantity', '>', 0),
                 # ('picking_id.id', '=', transfer_id),
             ])
             # Get related quant IDs from move lines
