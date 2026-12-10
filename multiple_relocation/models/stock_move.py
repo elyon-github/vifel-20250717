@@ -56,6 +56,45 @@ class StockMove(models.Model):
         self._void_mirror_move_guard(_('remove operations from it'))
         return super().unlink()
 
+    def _action_done(self, *args, **kwargs):
+        moves = super()._action_done(*args, **kwargs)
+        moves._vifel_clear_count_of_emptied_pallets()
+        return moves
+
+    def _vifel_clear_count_of_emptied_pallets(self):
+        """Drop the pending count of the stock records these moves emptied.
+
+        Core removes an emptied quant by itself, but keeps it while it carries
+        an unapplied Counted Quantity or its user. The 0-kg record then stays
+        at the old location and is picked up as the pallet's stock (M/WR/18067:
+        Verify reported no stock; NB 3996: listed twice). Only records these
+        moves took a pallet out of are touched: a 0-kg record waiting for its
+        first count to be applied (opening balance upload) is left alone.
+        """
+        lines = self.move_line_ids.filtered(
+            lambda l: l.state == 'done' and l.package_id
+            and l.location_id.usage == 'internal')
+        if not lines:
+            return
+        left = {(l.product_id.id, l.location_id.id, l.lot_id.id, l.package_id.id)
+                for l in lines}
+        emptied = self.env['stock.quant'].sudo().search([
+            ('package_id', 'in', lines.package_id.ids),
+            ('location_id', 'in', lines.location_id.ids),
+            '|', ('inventory_quantity_set', '=', True), ('user_id', '!=', False),
+        ]).filtered(
+            lambda q: (q.product_id.id, q.location_id.id, q.lot_id.id, q.package_id.id) in left
+            and not round(q.quantity or 0, 6)
+            and not round(q.reserved_quantity or 0, 6))
+        if not emptied:
+            return
+        emptied.action_clear_inventory_quantity()
+        # A relocation removes the emptied record right away, as core does;
+        # after a withdrawal core removes it at its next cleanup.
+        if any(l.package_id == l.result_package_id for l in lines):
+            emptied.flush_recordset()
+            self.env['stock.quant']._unlink_zero_quants()
+
     _inherit = 'stock.move'
     quant_ids_picked = fields.Many2many(
         'stock.quant', string="Quant IDs", copy=False)

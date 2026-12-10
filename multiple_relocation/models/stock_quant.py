@@ -1392,24 +1392,6 @@ class OverrideStockQuant(models.Model):
             vals[fname] = value.id if field.type == 'many2one' else value
         return vals
 
-    def _vifel_clear_count_if_emptied(self):
-        """Drop the pending count of the records a relocation just emptied.
-
-        Core removes an emptied quant by itself, but keeps it while it carries
-        an unapplied Counted Quantity or its user. The 0-kg record then stays
-        at the old location and is picked up as the pallet's stock (M/WR/18067:
-        Verify reported no stock; NB 3996: listed twice). The count was for
-        stock that is no longer there, so clear it and let core remove it.
-        """
-        emptied = self.exists().sudo().filtered(
-            lambda q: not round(q.quantity or 0, 6)
-            and not round(q.reserved_quantity or 0, 6)
-            and (q.inventory_quantity_set or q.inventory_quantity or q.user_id))
-        if emptied:
-            emptied.action_clear_inventory_quantity()
-            emptied.flush_recordset()
-            self.env['stock.quant']._unlink_zero_quants()
-
     def move_quants(self, location_dest_id=False, package_dest_id=False, message=False, unpack=False, warehouseman=False, x_reloc_batch_number=False, x_studio_pallet_series_id=False, bf_pallet_char=False):
         """ Directly move a stock.quant to another location and/or package by creating a stock.move.
 
@@ -1454,7 +1436,6 @@ class OverrideStockQuant(models.Model):
 
         moves = self.env['stock.move'].create(move_vals)
         moves._action_done()
-        self._vifel_clear_count_if_emptied()
 
         # Deterministic studio-field transfer to the destination quant. Replaces the
         # unreliable "On State Done - Relocation" automation: same transaction, direct
